@@ -34,7 +34,8 @@ public sealed record BffAuthInstitution(
     string Name,
     string? RoleName,
     bool IsDefault,
-    IReadOnlyDictionary<string, string> Permissions);
+    IReadOnlyDictionary<string, string> Permissions,
+    string CourseType = "MTSK");
 
 public sealed record IdentityLoginResponse(
     string AccessToken,
