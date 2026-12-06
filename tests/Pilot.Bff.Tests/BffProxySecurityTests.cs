@@ -67,6 +67,8 @@ public sealed class BffProxySecurityTests
     [InlineData("GET", "/v1/training/practice-candidates", BffProxyTrafficKind.Read)]
     [InlineData("HEAD", "/v1/training/practice-candidates", BffProxyTrafficKind.Read)]
     [InlineData("POST", "/v1/training/practice-candidates/lesson-summaries/query", BffProxyTrafficKind.Read)]
+    [InlineData("GET", "/v1/identity/users/11111111-1111-1111-1111-111111111111/photo/22222222-2222-2222-2222-222222222222", BffProxyTrafficKind.FileTransfer)]
+    [InlineData("PUT", "/v1/identity/users/me/photo", BffProxyTrafficKind.Mutation)]
     [InlineData("POST", "/v1/document/documents/candidate-photos", BffProxyTrafficKind.Read)]
     [InlineData("POST", "/v1/training/practice-candidates/lesson-summaries", BffProxyTrafficKind.Mutation)]
     [InlineData("POST", "/v1/training/practice-candidates/lesson-summaries/query/other", BffProxyTrafficKind.Mutation)]

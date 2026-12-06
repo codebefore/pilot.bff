@@ -115,6 +115,7 @@ public sealed class BffProxyRoutePolicy : IBffProxyRoutePolicy
         var segments = targetPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
         return segments switch
         {
+            ["v1", "identity", "users", var userId, "photo", var version] when AreGuids(userId, version) => true,
             ["v1", "document", "candidates", var candidateId, "documents", var documentId, "download"]
                 when AreGuids(candidateId, documentId) => true,
             ["v1", "document", "vehicles", var vehicleId, "documents", var documentId, "download"]
