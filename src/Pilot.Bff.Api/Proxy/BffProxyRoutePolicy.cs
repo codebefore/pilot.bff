@@ -42,7 +42,7 @@ public sealed class BffProxyRoutePolicy : IBffProxyRoutePolicy
         new(StringComparer.Ordinal) { "sessions", "account-deletion" };
 
     private static readonly HashSet<string> MessagingRoots =
-        new(StringComparer.Ordinal) { "whatsapp-chat" };
+        new(StringComparer.Ordinal) { "whatsapp-chat", "institution-sms" };
 
     private static readonly HashSet<string> ForbiddenSegments =
         new(StringComparer.OrdinalIgnoreCase)

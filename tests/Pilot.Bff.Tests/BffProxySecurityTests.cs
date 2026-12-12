@@ -22,6 +22,8 @@ public sealed class BffProxySecurityTests
     [InlineData("HEAD", "platform", "health/domain-events", "/v1/platform/health/domain-events")]
     [InlineData("GET", "messaging", "hubs/messaging", "/v1/messaging/hubs/messaging")]
     [InlineData("POST", "messaging", "hubs/messaging/negotiate", "/v1/messaging/hubs/messaging/negotiate")]
+    [InlineData("GET", "messaging", "institution-sms/bulk/templates", "/v1/messaging/institution-sms/bulk/templates")]
+    [InlineData("POST", "messaging", "institution-sms/bulk/send", "/v1/messaging/institution-sms/bulk/send")]
     public void RoutePolicy_AllowsOnlyExplicitApplicationRoutes(
         string method,
         string service,
@@ -51,6 +53,8 @@ public sealed class BffProxySecurityTests
     [InlineData("GET", "platform", "maintenance/details")]
     [InlineData("GET", "identity", "maintenance")]
     [InlineData("GET", "messaging", "hubs/chat")]
+    [InlineData("GET", "messaging", "sms/templates")]
+    [InlineData("POST", "messaging", "internal/messaging/sms/institutions")]
     [InlineData("GET", "candidates", "../internal")]
     [InlineData("GET", "candidates", "%2e%2e/internal")]
     public void RoutePolicy_RejectsUnknownInternalAndManagementRoutes(
