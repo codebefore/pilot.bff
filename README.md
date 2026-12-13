@@ -4,7 +4,7 @@
 
 ## Güncel Durum
 
-İlk servis iskeleti ve kapalı session altyapısı fail-closed olarak hazırdır:
+BFF, tarayıcı oturumunu yönetir ve izin verilen istekleri Gateway'e iletir.
 
 - `.NET 10` minimal API
 - `/health` ve `/health/ready`
@@ -20,7 +20,7 @@
 - ingress ve NetworkPolicy'si varsayılan kapalı Helm chart
 - route-template tabanlı secret-safe request/dependency telemetry
 
-Session store, Identity auth client'ı, browser auth/session endpointleri ve güvenli proxy çekirdeği yerelde hazırdır; `Bff:Session:Enabled` ve `Bff:Proxy:Enabled` varsayılan olarak `false` kalır. Proxy kapalıyken `/bff/v1/*` dahil tanımlanmayan bütün rotalar `404` döner. Browser'a access veya refresh token dönen bir fallback yoktur.
+`Bff:Session:Enabled` ve `Bff:Proxy:Enabled` varsayılan olarak kapalıdır. Üretim değerlerinde iki özellik de açıktır. Proxy kapalıyken `/bff/v1/*` istekleri `404` döner. Tarayıcıya access veya refresh token verilmez.
 
 ## Yerel Çalıştırma
 
@@ -50,13 +50,24 @@ Varsayılan local adres launch profile ile `http://127.0.0.1:5092` olur.
 
 Session endpointleri feature kapalıyken `503` döner. Unsafe `/bff` istekleri izinli same-origin `Origin`, uygun Fetch Metadata ve `X-CSRF-TOKEN` olmadan çalışmaz. OTP verify cevabı yalnız kullanıcı/kurum session özetini döner; Identity access ve refresh tokenları korumalı Redis kaydından dışarı çıkmaz. Migration approval tokenı da browser'a dönmez: korumalı session kaydında tutulur ve yalnız izinli `*/imports/*` çağrısına server-side eklenir.
 
+## Kurum SMS yönlendirmesi
+
+13 Aralık'ta yayın bekleyen sürüm, `messaging` için izin verilen köklere
+`whatsapp-chat` yanında `institution-sms` ekler. Örneğin tarayıcıdaki
+`GET /bff/v1/messaging/institution-sms/bulk/templates` isteği Gateway'e
+`/v1/messaging/institution-sms/bulk/templates` olarak iletilir. Messaging
+`/api/institution-sms/bulk/templates` adresinde kurum ve kullanıcı iznini denetler.
+
+Bu yol şablonlar, otomasyon, geçmiş ve gönderim içindir. Hesap, bakiye,
+gönderici başlıkları ve test SMS'i Platform'da kalır. `internal` adresleri
+tarayıcıya açılmaz. Arayüzü yeniden açmadan önce yeni BFF, Messaging,
+Platform ve frontend sürümlerini birlikte doğrulayın.
+
 ## Güvenlik Sınırı
 
-- BFF, web frontend ile aynı origin altında `/bff` path'inden yayınlanacaktır.
-- Hedef production adresi `https://app.pilotyanimda.com/bff` olur.
-- Access ve refresh token browser'a verilmeyecektir.
-- Downstream proxy yalnız açık servis/path/method allowlist'i ve server-side session hazırlandıktan sonra etkinleştirilecektir.
-- Domain servislerinin tenant ve permission doğrulamaları korunacaktır.
+- Üretimde BFF ve arayüz aynı origin'i kullanır. BFF adresi `https://app.pilotyanimda.com/bff` olur.
+- Proxy, sunucu oturumunu ve izin verilen servis, yol ve HTTP metodu listesini kullanır.
+- Hedef servisler kurum ve yetki kontrollerini ayrıca uygular.
 
 `X-Forwarded-For` ve `X-Forwarded-Proto` işleme varsayılan olarak kapalıdır. Production'da etkinleştirmeden önce ingress controller'ın gerçek proxy IP'si veya CIDR'ı `Bff__ForwardedHeaders__KnownProxies` ya da `Bff__ForwardedHeaders__KnownNetworks` ile açıkça tanımlanmalıdır. Boş güven listesiyle etkinleştirme uygulamanın başlamasını engeller; tüm ağları güvenilir sayan bir fallback yoktur.
 
@@ -100,7 +111,13 @@ BFF_TEST_GATEWAY_DLL='../pilot.gateway/src/Pilot.Gateway.Api/bin/Release/net10.0
 
 Bu test `/bff/v1/candidates/...` isteğinin gerçek Gateway tarafından `/api/candidates/...` yoluna dönüştürüldüğünü ve yalnız server-side bearer ile aktif kurum başlığının downstream'e ulaştığını kontrol eder. Değişken verilmezse normal suite harici process başlatmaz.
 
-Proxy hedefi yalnız `Bff:Proxy:GatewayBaseUrl` ile verilen sabit HTTP(S) origin'idir. İstemci hedef host/scheme/port seçemez. Servis, path ve method allowlist'i `internal`, health, metrics, Swagger/OpenAPI ve yönetim rotalarını reddeder. Browser'dan gelen `Authorization`, `Cookie`, `X-Institution-Id`, `Host`, `X-Forwarded-*` ve iç servis başlıkları upstream'e taşınmaz; Authorization ve aktif kurum yalnız server-side session'dan üretilir. Redirect/cookie takibi kapalıdır. Body limiti antiforgery/body okumasından önce uygulanır.
+Proxy yalnız `Bff:Proxy:GatewayBaseUrl` ile tanımlanan hedefe gider. İstemci
+hedefi seçemez. [Rota politikası](src/Pilot.Bff.Api/Proxy/BffProxyRoutePolicy.cs)
+servis, yol ve metodu denetler. Platform için `maintenance`, `outbox/health` ve
+`health/domain-events` yollarında yalnız `GET` ve `HEAD` kabul edilir.
+Tarayıcının kimlik ve kurum başlıkları doğrudan iletilmez. BFF bu bilgileri
+sunucu oturumundan üretir. Yönlendirmeler ve çerezler takip edilmez.
+Gövde sınırı antiforgery denetiminden ve gövde okunmadan önce uygulanır.
 
 Varsayılan request body sınırı 10 MiB'dir. Yalnız aktif Document multipart sözleşmelerinde, doğru method/path ve geçerli kaynak GUID'leri eşleştiğinde standart 10 MiB dosyalar için 11 MiB request, 25 MiB eğitmen atama evrakı için 26 MiB request kabul edilir. JSON, bilinmeyen rota, yanlış method ve migration upload'ları bu istisnayı alamaz. Eski 110 MiB Wenntec dump endpoint'i Finance servisinde kaldırıldığı için BFF'de yeniden açılmaz.
 
@@ -118,7 +135,8 @@ Mimari ve rollout planı `pilot.context/03-uygulama/bff-ve-ai-guvenlik-plani.md`
 
 `.github/workflows/publish-image.yml` yalnız `main` branch'inde manuel olarak
 çalıştırılabilir. Workflow önce gerçek Redis entegrasyon testleri, format/build
-kontrolü ve Helm doğrulamasını tamamlar; ardından yalnız
-`ghcr.io/codebefore/pilot-bff:sha-<40-karakter-commit>` immutable image'ını
-yayınlar. Herhangi bir cluster deploy'u, GitOps değişikliği, SSH veya production
-sync adımı içermez.
+kontrolü ve Helm doğrulamasını tamamlar. Ardından imajı
+`ghcr.io/codebefore/pilot-bff:sha-<40-karakter-commit>` etiketiyle yayınlar.
+`gitops` adımı imaj özetini ve sürüm kaydını `pilot.devops` deposunun
+`gitops/bff-production` dalına yazar. Canlıya geçiş için Yayın Yönetimi
+üzerinden ayrıca manuel Argo CD eşitlemesi gerekir.
