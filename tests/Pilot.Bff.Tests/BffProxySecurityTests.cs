@@ -70,6 +70,8 @@ public sealed class BffProxySecurityTests
     [Theory]
     [InlineData("GET", "/v1/training/practice-candidates", BffProxyTrafficKind.Read)]
     [InlineData("HEAD", "/v1/training/practice-candidates", BffProxyTrafficKind.Read)]
+    [InlineData("POST", "/v1/training/exam-attempts/bulk-preview", BffProxyTrafficKind.Read)]
+    [InlineData("POST", "/v1/training/exam-attempts/bulk-charge", BffProxyTrafficKind.Mutation)]
     [InlineData("POST", "/v1/training/practice-candidates/lesson-summaries/query", BffProxyTrafficKind.Read)]
     [InlineData("GET", "/v1/identity/users/11111111-1111-1111-1111-111111111111/photo/22222222-2222-2222-2222-222222222222", BffProxyTrafficKind.FileTransfer)]
     [InlineData("PUT", "/v1/identity/users/me/photo", BffProxyTrafficKind.Mutation)]
@@ -144,8 +146,10 @@ public sealed class BffProxySecurityTests
         Assert.False(request.Headers.Contains("X-Migration-Access-Token"));
     }
 
-    [Fact]
-    public void RequestFactory_AddsServerMigrationCredentialOnlyToImportRoutes()
+    [Theory]
+    [InlineData("/v1/candidates/imports/cizgisoft")]
+    [InlineData("/v1/training/imports/mebbis/e-sinav-dates")]
+    public void RequestFactory_AddsServerMigrationCredentialOnlyToImportRoutes(string importPath)
     {
         var context = new DefaultHttpContext();
         context.Request.Method = HttpMethods.Get;
@@ -160,7 +164,7 @@ public sealed class BffProxySecurityTests
 
         using var importRequest = factory.Create(
             context.Request,
-            "/v1/candidates/imports/cizgisoft",
+            importPath,
             authorization);
         using var ordinaryRequest = factory.Create(
             context.Request,

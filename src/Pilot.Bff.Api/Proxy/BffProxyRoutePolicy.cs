@@ -12,6 +12,7 @@ public sealed class BffProxyRoutePolicy : IBffProxyRoutePolicy
         new(StringComparer.Ordinal)
         {
             "/v1/document/documents/candidate-photos",
+            "/v1/training/exam-attempts/bulk-preview",
             "/v1/training/practice-candidates/lesson-summaries/query"
         };
 
